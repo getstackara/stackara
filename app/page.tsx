@@ -1,65 +1,148 @@
-import Image from "next/image";
+'use client'
+
+import { useState } from 'react'
 
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    const [email, setEmail] = useState('')
+    const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
+    const [message, setMessage] = useState('')
+
+    const handleSubmit = async () => {
+      if (!email || !email.includes('@')) {
+        setMessage('Please enter a valid email')
+        setStatus('error')
+        return
+      }
+      setStatus('loading')
+      try {
+        const res = await fetch('/api/waitlist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        })
+        const data = await res.json()
+        if (res.ok) {
+          setStatus('success')
+          setMessage("You're on the list! We'll be in touch soon.")
+          setEmail('')
+        } else {
+          setStatus('error')
+          setMessage(data.error || 'Something went wrong')
+        }
+      } catch {
+        setStatus('error')
+        setMessage('Something went wrong. Please try again.')
+      }
+    }
+
+    const EmailForm = () => (
+      status === 'success' ? (
+        <div className="bg-teal-500/20 border border-teal-500 rounded-xl px-6 py-4 max-w-md mx-auto">
+          <p className="text-teal-400 font-semibold">✓ {message}</p>
+        </div>
+      ) : (
+        <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+          <input
+            type="email"
+            placeholder="Enter your work email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+            className="flex-1 px-4 py-3 rounded-xl text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-teal-400"
+          />
+          <button
+            onClick={handleSubmit}
+            disabled={status === 'loading'}
+            className="bg-teal-500 hover:bg-teal-400 text-white font-semibold px-6 py-3 rounded-xl transition-colors disabled:opacity-50 whitespace-nowrap"
+          >
+            {status === 'loading' ? 'Joining...' : 'Join Waitlist'}
+          </button>
+        </div>
+      )
+    )
+
+    return (
+      <main className="min-h-screen bg-white">
+        <nav className="px-6 py-4 flex items-center justify-between max-w-6xl mx-auto">
+          <span className="text-xl font-bold text-slate-900">Stackara</span>
+          <a href="mailto:hello.stackara@gmail.com" className="text-sm text-gray-500 hover:text-teal-500">
+            Contact
+          </a>
+        </nav>
+
+        <section className="bg-slate-900 text-white px-6 py-24 text-center">
+          <div className="max-w-3xl mx-auto">
+            <p className="text-teal-400 text-sm font-semibold uppercase tracking-wider mb-4">
+              AI-Powered SaaS Audit
+            </p>
+            <h1 className="text-4xl md:text-5xl font-bold leading-tight mb-6">
+              Your company is paying for software{' '}
+              <span className="text-teal-400">nobody uses.</span>
+            </h1>
+            <p className="text-lg text-gray-300 mb-10 max-w-xl mx-auto">
+              Stackara connects to your billing tools and finds wasted SaaS subscriptions in 5 minutes.
+              The average startup saves $4,200/month.
+            </p>
+            <EmailForm />
+            {status === 'error' && (
+              <p className="text-red-400 text-sm mt-2">{message}</p>
+            )}
+            <p className="text-gray-500 text-sm mt-4">Free to join. No credit card required.</p>
+          </div>
+        </section>
+
+        <section className="py-16 px-6 bg-gray-50">
+          <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+            {[
+              { stat: '30–40%', desc: 'of SaaS budget wasted on average' },
+              { stat: '$4,200', desc: 'average monthly savings per company' },
+              { stat: '5 min', desc: 'to get your full audit report' },
+            ].map((item) => (
+              <div key={item.stat}>
+                <p className="text-4xl font-bold text-slate-900">{item.stat}</p>
+                <p className="text-gray-500 mt-2">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="py-20 px-6">
+          <div className="max-w-4xl mx-auto">
+            <h2 className="text-3xl font-bold text-slate-900 text-center mb-12">How Stackara works</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {[
+                { step: '01', title: 'Connect', desc: 'Link your billing tools — Stripe, Brex, Ramp, or Google Workspace. Takes 2 minutes.' },
+                { step: '02', title: 'Analyze', desc: 'Our AI scans every subscription, finds duplicates, unused tools, and overpriced tiers.' },
+                { step: '03', title: 'Save', desc: 'Get a full savings report. Cancel or downgrade with one click. Keep the money.' },
+              ].map((item) => (
+                <div key={item.step} className="text-center">
+                  <div className="w-12 h-12 bg-teal-500 rounded-full flex items-center justify-center text-white font-bold mx-auto mb-4">
+                    {item.step}
+                  </div>
+                  <h3 className="text-xl font-bold text-slate-900 mb-2">{item.title}</h3>
+                  <p className="text-gray-500">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-slate-900 text-white py-16 px-6 text-center">
+          <div className="max-w-xl mx-auto">
+            <h2 className="text-3xl font-bold mb-4">Stop paying for software nobody uses.</h2>
+            <p className="text-gray-300 mb-8">First 100 companies get free lifetime access.</p>
+            <EmailForm />
+          </div>
+        </section>
+
+        <footer className="py-8 px-6 text-center text-gray-400 text-sm">
+          <p>© 2026 Stackara. All rights reserved.</p>
+          <p className="mt-1">
+            <a href="mailto:hello.stackara@gmail.com" className="hover:text-teal-500">
+              hello.stackara@gmail.com
+            </a>
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+        </footer>
       </main>
-    </div>
-  );
+    )
 }
